@@ -1,0 +1,642 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <title>SONARIS: System-Tiefe OnePager Final V4</title>
+    <style>
+        @page { size: A4; margin: 0; }
+        
+        :root {
+            /* COLORS - DEEP OCEAN THEME */
+            --bg-deep: #020617;       /* Slate 950 */
+            --glass-bg: rgba(15, 23, 42, 0.7); 
+            --glass-border: rgba(34, 211, 238, 0.2);
+            
+            --cyan-glow: #22d3ee;     /* Cyan 400 */
+            --cyan-dim: #0891b2;      /* Cyan 600 */
+            --color-warn: #fbbf24;    /* Amber 400 */
+            --color-alert: #f87171;   /* Red 400 */
+            --color-safe: #4ade80;    /* Green 400 */
+            
+            --text-white: #f8fafc;
+            --text-mute: #94a3b8;
+            
+            --font-ui: 'Segoe UI', Inter, Helvetica, Arial, sans-serif;
+            --font-mono: 'Courier New', monospace;
+            --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+        }
+
+        body {
+            font-family: var(--font-ui);
+            background-color: #000;
+            margin: 0;
+            padding: 0;
+            display: flex;
+            justify-content: center;
+            overflow-x: hidden;
+        }
+
+        .sheet {
+            width: 100%;
+            max-width: 210mm;
+            min-height: 100vh;
+            background-color: var(--bg-deep);
+            background-image: radial-gradient(circle at 70% 0%, #1e293b 0%, var(--bg-deep) 60%);
+            color: var(--text-white);
+            position: relative;
+            box-shadow: 0 0 60px rgba(0,0,0,0.8);
+            display: flex;
+            flex-direction: row;
+        }
+
+        /* --- BACKGROUND FX --- */
+        .sonar-grid {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background-image: linear-gradient(rgba(34, 211, 238, 0.03) 1px, transparent 1px);
+            background-size: 100% 80px; 
+            pointer-events: none; z-index: 0;
+        }
+        
+        .particulate {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background-image: radial-gradient(rgba(255,255,255,0.1) 1px, transparent 1px);
+            background-size: 30px 30px; opacity: 0.3; pointer-events: none; z-index: 0;
+        }
+
+        /* =========================================
+           LEFT SIDEBAR: DEPTH GAUGE
+           ========================================= */
+        .sidebar {
+            width: 50mm;
+            background: rgba(2, 6, 23, 0.9);
+            border-right: 1px solid var(--glass-border);
+            display: flex;
+            flex-direction: column;
+            padding-top: 15mm;
+            position: sticky;
+            top: 0;
+            height: 100vh;
+            z-index: 10;
+            backdrop-filter: blur(10px);
+        }
+
+        /* LOGO */
+        .logo-area { text-align: center; margin-bottom: 15mm; padding: 0 10px; }
+        .sonar-logo {
+            width: 40px; height: 40px; margin: 0 auto 10px auto;
+            border: 2px solid var(--cyan-glow); border-radius: 50%;
+            position: relative; display: flex; align-items: center; justify-content: center;
+            box-shadow: 0 0 20px rgba(34, 211, 238, 0.2);
+        }
+        .sonar-logo::after { content: ''; width: 6px; height: 6px; background: var(--cyan-glow); border-radius: 50%; }
+        .pulse-ring {
+            position: absolute; width: 100%; height: 100%; border: 1px solid var(--cyan-glow);
+            border-radius: 50%; opacity: 0; animation: ripple 3s infinite;
+        }
+        @keyframes ripple { 0% { transform: scale(1); opacity: 0.5; } 100% { transform: scale(2.5); opacity: 0; } }
+        
+        .brand-name { font-weight: 800; font-size: 14px; letter-spacing: 2px; color: white; margin-bottom: 2px; }
+        .brand-sub { font-size: 9px; color: var(--cyan-glow); letter-spacing: 1px; font-family: var(--font-mono); }
+
+        /* DEPTH TRACKER */
+        .depth-track-container { flex: 1; position: relative; margin-left: 25mm; border-left: 1px solid rgba(255,255,255,0.1); }
+        .depth-marker {
+            position: absolute; left: -5px; transition: top 0.5s var(--ease-out);
+            width: 9px; height: 9px; background: var(--cyan-glow); border-radius: 50%;
+            box-shadow: 0 0 15px var(--cyan-glow);
+        }
+        
+        .depth-label {
+            position: absolute; left: 15px; transform: translateY(-50%);
+            font-family: var(--font-mono); font-size: 10px; color: var(--cyan-glow);
+            transition: all 0.3s; opacity: 0.4;
+        }
+        .depth-label.active { opacity: 1; font-weight: bold; text-shadow: 0 0 10px var(--cyan-glow); font-size: 11px; }
+
+        /* =========================================
+           RIGHT CONTENT
+           ========================================= */
+        .main-content {
+            flex: 1; padding: 15mm 20mm; z-index: 2;
+            display: flex; flex-direction: column; gap: 15mm;
+        }
+
+        /* --- SECTION 1: INTRO (Surface) --- */
+        .section-intro { position: relative; }
+        h1 { font-weight: 300; font-size: 42px; margin: 0 0 10px 0; line-height: 1.1; color: var(--text-white); }
+        h1 strong { color: var(--cyan-glow); font-weight: 700; text-shadow: 0 0 30px rgba(34, 211, 238, 0.2); }
+        .sub-headline { font-size: 18px; color: var(--text-mute); margin-bottom: 30px; font-weight: 400; }
+        
+        .intro-lead {
+            border-left: 3px solid var(--cyan-dim); padding-left: 20px;
+            color: var(--text-white); font-size: 15px; line-height: 1.6; margin-bottom: 25px;
+            background: linear-gradient(90deg, rgba(34, 211, 238, 0.05), transparent); padding-top: 10px; padding-bottom: 10px;
+        }
+
+        .system-note {
+            font-family: var(--font-mono); font-size: 11px; color: var(--text-mute);
+            padding: 12px; border: 1px dashed rgba(255, 255, 255, 0.2);
+            background: rgba(0, 0, 0, 0.3); border-radius: 4px;
+        }
+        .system-note span { color: var(--cyan-glow); }
+
+        /* --- SECTION 1.5: DIAGNOSTIC DASHBOARD --- */
+        .dashboard-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 15px; margin-top: 20px; }
+        .dash-card {
+            background: var(--glass-bg); border: 1px solid var(--glass-border);
+            padding: 15px; border-radius: 6px; transition: all 0.3s; position: relative; overflow: hidden;
+        }
+        .dash-card:hover {
+            border-color: var(--cyan-glow); transform: translateY(-2px);
+            box-shadow: 0 0 20px rgba(34, 211, 238, 0.15);
+        }
+        .db-head { font-family: var(--font-mono); font-size: 10px; font-weight: bold; color: var(--text-white); margin-bottom: 8px; display: flex; justify-content: space-between; }
+        .db-status { color: var(--cyan-glow); }
+        .db-stat-bar { height: 3px; width: 100%; background: rgba(255,255,255,0.1); border-radius: 2px; margin-bottom: 8px; }
+        .db-stat-fill { height: 100%; border-radius: 2px; width: 0; transition: width 1s ease-out; }
+        .db-desc { font-size: 11px; line-height: 1.4; color: var(--text-mute); }
+
+        /* --- SECTION 2: SYSTEM LAYERS --- */
+        .section-header {
+            font-family: var(--font-mono); color: var(--cyan-glow); font-size: 11px; letter-spacing: 1px;
+            border-bottom: 1px solid var(--glass-border); padding-bottom: 10px; margin-bottom: 20px; display: block;
+        }
+
+        .layers-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
+        
+        .layer-card {
+            background: var(--glass-bg); border: 1px solid var(--glass-border);
+            padding: 20px; border-radius: 6px; transition: all 0.3s;
+            position: relative; overflow: hidden; backdrop-filter: blur(5px);
+        }
+        .layer-card:hover {
+            border-color: var(--cyan-glow); transform: translateY(-3px);
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5); background: rgba(30, 41, 59, 0.8);
+        }
+        
+        .layer-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 10px; gap: 10px; }
+        .l-title { font-weight: bold; font-size: 13px; color: var(--text-white); text-transform: uppercase; margin: 0; }
+        .l-desc { font-size: 12px; color: var(--text-mute); line-height: 1.5; }
+        .l-badge { font-family: var(--font-mono); font-size: 9px; padding: 2px 6px; border-radius: 4px; border: 1px solid; white-space: nowrap; }
+        .stat-ok { color: #4ade80; border-color: #4ade80; background: rgba(74, 222, 128, 0.1); }
+        .stat-warn { color: #fbbf24; border-color: #fbbf24; background: rgba(251, 191, 36, 0.1); }
+        .stat-crit { color: #f87171; border-color: #f87171; background: rgba(248, 113, 113, 0.1); }
+
+        /* --- SECTION 2.5: SECURITY PROTOCOL (EXPANDED CONTENT) --- */
+        .security-box {
+            border: 1px solid var(--color-safe); 
+            background: linear-gradient(135deg, rgba(74, 222, 128, 0.05) 0%, rgba(15, 23, 42, 0.6) 100%);
+            border-radius: 8px; padding: 25px; margin-top: 20px;
+            position: relative; overflow: hidden;
+        }
+        .security-box::before { content: ''; position: absolute; top: 0; left: 0; width: 4px; height: 100%; background: var(--color-safe); }
+
+        .sec-header { display: flex; align-items: center; gap: 15px; margin-bottom: 20px; border-bottom: 1px solid rgba(74, 222, 128, 0.2); padding-bottom: 15px; }
+        .sec-icon-large { color: var(--color-safe); }
+        .sec-title-block h4 { margin: 0; color: var(--color-safe); font-size: 14px; text-transform: uppercase; letter-spacing: 1px; }
+        .sec-subtitle { font-family: var(--font-mono); font-size: 9px; color: var(--text-mute); }
+
+        .sec-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px 30px; }
+        .sec-item { display: flex; gap: 10px; font-size: 12px; line-height: 1.5; color: var(--text-mute); }
+        .sec-item strong { color: var(--text-white); }
+        .sec-check { color: var(--color-safe); font-weight: bold; }
+
+        .sec-tags { display: flex; gap: 10px; margin-top: 20px; flex-wrap: wrap; }
+        .sec-tag { 
+            font-family: var(--font-mono); font-size: 9px; color: var(--color-safe); 
+            background: rgba(74, 222, 128, 0.1); padding: 4px 10px; border-radius: 4px; border: 1px solid rgba(74, 222, 128, 0.3);
+        }
+
+        /* --- SECTION 3: ANOMALIES --- */
+        .anomaly-card {
+            background: rgba(255, 0, 0, 0.05); border: 1px solid rgba(248, 113, 113, 0.3);
+            border-left: 3px solid var(--color-alert); border-radius: 4px;
+            padding: 15px; margin-bottom: 15px; transition: all 0.3s;
+        }
+        .anomaly-card:hover {
+            background: rgba(255, 0, 0, 0.1); box-shadow: 0 0 20px rgba(248, 113, 113, 0.15);
+        }
+        .ac-head { display: flex; justify-content: space-between; margin-bottom: 8px; font-family: var(--font-mono); font-size: 10px; color: var(--color-alert); }
+        .ac-body { display: flex; gap: 20px; font-size: 12px; }
+        .ac-problem { flex: 1; border-right: 1px solid rgba(255,255,255,0.1); padding-right: 15px; color: var(--text-mute); }
+        .ac-fix { flex: 1; color: var(--text-white); }
+        .ac-fix strong { color: var(--cyan-glow); }
+
+        .warning-box {
+            border: 1px dashed var(--color-warn); background: rgba(251, 191, 36, 0.05);
+            padding: 20px; display: flex; gap: 15px; align-items: center; border-radius: 6px;
+        }
+        .warn-icon { width: 30px; height: 30px; display: flex; align-items: center; justify-content: center; }
+        .warn-text { color: var(--text-white); font-size: 12px; line-height: 1.5; opacity: 0.9; }
+
+        /* --- SECTION 4: LEADERSHIP (3 STEPS + BADGES) --- */
+        .leadership-grid { display: grid; grid-template-columns: 1fr; gap: 15px; }
+        
+        .leader-step {
+            display: flex; background: var(--glass-bg); border: 1px solid var(--glass-border);
+            border-radius: 8px; overflow: hidden; transition: all 0.3s;
+        }
+        .leader-step:hover { border-color: var(--cyan-glow); box-shadow: 0 0 20px rgba(34, 211, 238, 0.15); transform: scale(1.01); }
+        
+        .ls-num {
+            background: rgba(34, 211, 238, 0.05); color: var(--cyan-glow);
+            font-family: var(--font-mono); font-size: 24px; font-weight: bold;
+            padding: 0 20px; display: flex; align-items: center; justify-content: center;
+            border-right: 1px solid var(--glass-border);
+        }
+        .ls-content { padding: 15px; flex: 1; }
+        .ls-head { font-weight: bold; color: var(--text-white); text-transform: uppercase; font-size: 13px; margin-bottom: 5px; }
+        .ls-desc { font-size: 12px; color: var(--text-mute); margin-bottom: 10px; line-height: 1.5; }
+        .ls-badge {
+            font-family: var(--font-mono); font-size: 9px; color: var(--cyan-glow);
+            border: 1px solid var(--cyan-dim); padding: 4px 8px; border-radius: 4px; display: inline-block; background: rgba(34, 211, 238, 0.05);
+        }
+        .ls-badge span { font-weight: bold; opacity: 0.7; margin-right: 5px; }
+
+        .quote-box {
+            text-align: center; font-style: italic; color: var(--text-white);
+            padding: 20px; border-top: 1px solid var(--glass-border); margin-top: 20px;
+            font-size: 14px; opacity: 0.8;
+        }
+
+        /* --- SECTION 5: TIMELINE --- */
+        .timeline-container { position: relative; margin-top: 20px; }
+        .tl-line {
+            position: absolute; left: 19px; top: 10px; bottom: 10px; width: 2px;
+            background: linear-gradient(to bottom, var(--cyan-glow), rgba(34, 211, 238, 0.1));
+        }
+        .tl-item { display: flex; margin-bottom: 20px; position: relative; transition: opacity 0.3s; }
+        .tl-item:hover .tl-dot { box-shadow: 0 0 15px var(--cyan-glow); transform: scale(1.2); background: var(--cyan-glow); }
+        .tl-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--bg-deep); border: 2px solid var(--cyan-glow); margin: 5px 15px 0 15px; z-index: 2; transition: all 0.3s; }
+        .tl-content { flex: 1; background: var(--glass-bg); border: 1px solid var(--glass-border); padding: 15px; border-radius: 6px; backdrop-filter: blur(5px); }
+        .tl-header { display: flex; justify-content: space-between; margin-bottom: 5px; }
+        .tl-title { font-weight: bold; color: var(--text-white); font-size: 13px; }
+        .tl-time { font-family: var(--font-mono); color: var(--cyan-glow); font-size: 11px; }
+        .tl-text { font-size: 12px; color: var(--text-mute); }
+
+        /* --- CTA --- */
+        .cta-box {
+            margin-top: 40px; text-align: center;
+            background: linear-gradient(180deg, rgba(0,0,0,0) 0%, rgba(34, 211, 238, 0.1) 100%);
+            border: 1px solid var(--cyan-dim); padding: 30px; border-radius: 8px;
+        }
+        .cta-btn {
+            display: inline-flex; align-items: center; gap: 10px;
+            background: var(--cyan-glow); color: #000; text-decoration: none;
+            padding: 12px 25px; font-weight: bold; border-radius: 4px;
+            transition: all 0.2s; margin-right: 15px; font-size: 13px;
+        }
+        .cta-btn:hover { background: white; box-shadow: 0 0 20px var(--cyan-glow); }
+        .cta-sub {
+            display: inline-flex; align-items: center; gap: 10px;
+            color: var(--text-white); text-decoration: none; border: 1px solid var(--text-mute);
+            padding: 12px 25px; font-weight: bold; border-radius: 4px; font-size: 13px; transition: all 0.2s;
+        }
+        .cta-sub:hover { border-color: white; background: rgba(255,255,255,0.1); }
+
+        .footer {
+            margin-top: 30px; border-top: 1px solid var(--glass-border); padding-top: 20px;
+            font-family: var(--font-mono); font-size: 10px; color: var(--text-mute);
+            display: flex; justify-content: space-between;
+        }
+
+        /* =========================================
+           PRINT OPTIMIZATION
+           ========================================= */
+        @media print {
+            body { background: white; display: block; padding: 0; }
+            .sheet { background: white; color: #000; box-shadow: none; display: block; width: 100%; max-width: 100%; height: auto; }
+            .sonar-grid, .particulate, .sidebar { display: none; }
+            .main-content { padding: 20px 40px; display: block; }
+            .main-content::before { content: "SONARIS // KI ALS SOZIALER LERNPROZESS"; display: block; font-weight: bold; border-bottom: 2px solid #000; margin-bottom: 30px; padding-bottom: 10px; font-size: 18px; color: #000; }
+            
+            h1, h1 strong { color: #000; text-shadow: none; font-size: 28px; }
+            .sub-headline { color: #555; }
+            .intro-lead { background: none; border-color: #000; color: #000; }
+            .system-note { border-color: #ccc; background: #eee; color: #555; }
+            .section-header { color: #008f8f; border-bottom-color: #ccc; margin-top: 30px; }
+            
+            /* Dashboard Print */
+            .dash-card { background: #f9f9f9; border: 1px solid #ccc; color: #000; box-shadow: none !important; }
+            .db-head { color: #000; } .db-status { color: #008f8f; } 
+            .db-stat-bar { background: #ddd; } .db-stat-fill { background: #008f8f !important; }
+            
+            /* Layers Print */
+            .layer-card, .anomaly-card, .leader-step, .tl-content { background: #fff; border: 1px solid #ccc; color: #000; box-shadow: none !important; backdrop-filter: none; page-break-inside: avoid; }
+            .l-title, .ls-head, .tl-title, .sec-title-block h4 { color: #000; }
+            .l-desc, .ac-problem, .ls-desc, .tl-text, .sec-item { color: #333; }
+            .sec-item strong { color: #000; }
+            .l-badge { color: #000 !important; border-color: #000 !important; background: none !important; }
+            
+            /* Security Print */
+            .security-box { border-color: #000; background: #f0fff4; } 
+            .sec-icon-large { color: #000; }
+            .sec-tag { color: #000; border: 1px solid #ccc; background: #fff; }
+
+            /* Warning & CTA Print */
+            .warning-box { border-color: #000; background: #eee; color: #000; } .warn-text { color: #000; }
+            .cta-box { background: none; border: 1px solid #000; margin-top: 50px; }
+            .cta-btn, .cta-sub { display: none; }
+            .cta-box::after { content: "Kontakt: Oliver Andrees | oliver@sonaris.de | +49 30 120 877 14"; font-weight: bold; color: #000; display: block; margin-top: 10px; }
+            .footer { color: #555; border-top-color: #000; }
+            
+            .ls-badge { background: #eee; color: #008f8f; border-color: #ccc; }
+        }
+
+    </style>
+    <script>
+        // DEPTH TRACKER & ANIMATION LOGIC
+        function setDepth(level) {
+            const marker = document.getElementById('depthMarker');
+            const labels = document.querySelectorAll('.depth-label');
+            labels.forEach(l => l.classList.remove('active'));
+
+            const positions = ['5%', '15%', '30%', '50%', '75%', '95%'];
+            const ids = ['lbl-surf', 'lbl-dash', 'lbl-scan', 'lbl-anom', 'lbl-lead', 'lbl-plan'];
+            
+            marker.style.top = positions[level];
+            document.getElementById(ids[level]).classList.add('active');
+        }
+
+        // Fill Dashboard Stats on Load
+        window.onload = function() {
+            setTimeout(() => {
+                document.getElementById('stat-tech').style.width = '100%';
+                document.getElementById('stat-org').style.width = '40%';
+                document.getElementById('stat-cult').style.width = '20%';
+            }, 500);
+        };
+    </script>
+</head>
+<body>
+
+    <div class="sonar-grid"></div>
+    <div class="particulate"></div>
+
+    <div class="sheet">
+        
+        <!-- SIDEBAR -->
+        <div class="sidebar">
+            <div class="logo-area">
+                <div class="sonar-logo"><div class="pulse-ring"></div></div>
+                <div class="brand-name">SONARIS</div>
+                <div class="brand-sub">SYSTEM TIEFE</div>
+            </div>
+            
+            <div class="depth-track-container">
+                <div id="depthMarker" class="depth-marker" style="top: 5%;"></div>
+                
+                <div id="lbl-surf" class="depth-label active" style="top: 5%;">SURFACE</div>
+                <div id="lbl-dash" class="depth-label" style="top: 15%;">-10m</div>
+                <div id="lbl-scan" class="depth-label" style="top: 30%;">-50m</div>
+                <div id="lbl-anom" class="depth-label" style="top: 50%;">-100m</div>
+                <div id="lbl-lead" class="depth-label" style="top: 75%;">-200m</div>
+                <div id="lbl-plan" class="depth-label" style="top: 95%;">CORE</div>
+            </div>
+        </div>
+
+        <!-- MAIN CONTENT -->
+        <div class="main-content">
+            
+            <!-- 1. INTRO -->
+            <div class="section-intro" onmouseenter="setDepth(0)">
+                <h1>KI als <strong>sozialer Lernprozess.</strong></h1>
+                <div class="sub-headline">Wie gelingt deine KI-Initiative?</div>
+                
+                <div class="intro-lead">
+                    <strong>Management Summary:</strong><br>
+                    Euer Unternehmen ist bereit für KI. Die Technik ist nicht das Hindernis.
+                    Unsere Diagnose zeigt jedoch: Ihr steht vor einem <strong>sozialen Lernprozess</strong>, nicht vor einem IT-Projekt.
+                    Damit KI nicht im "Dauer-Pilotstatus" stecken bleibt, <strong>empfehlen wir die folgende strategische Vorgehensweise.</strong>
+                </div>
+
+                <div class="system-note">
+                    <span>* HINWEIS:</span> Das hier skizzierte 180-Tage-Programm ist beispielhaft und als Mindestanforderung für eine nachhaltige Implementierung zu verstehen.
+                </div>
+            </div>
+
+            <!-- 1.5 DIAGNOSTIC DASHBOARD -->
+            <div onmouseenter="setDepth(1)">
+                <span class="section-header">>> DIAGNOSTIC DASHBOARD</span>
+                <div class="dashboard-grid">
+                    <div class="dash-card">
+                        <div class="db-head"><span>01 TECHNIK</span><span class="db-status">READY</span></div>
+                        <div class="db-stat-bar"><div id="stat-tech" class="db-stat-fill" style="background: var(--cyan-glow);"></div></div>
+                        <div class="db-desc">Modelle & Hardware verfügbar. Langdock sichert Basis ab.</div>
+                    </div>
+                    <div class="dash-card">
+                        <div class="db-head"><span>02 ORG</span><span class="db-status" style="color: var(--color-warn);">ADAPTING</span></div>
+                        <div class="db-stat-bar"><div id="stat-org" class="db-stat-fill" style="background: var(--color-warn);"></div></div>
+                        <div class="db-desc">Prozesse starr. Governance fehlt. Unsicherheit bremst.</div>
+                    </div>
+                    <div class="dash-card">
+                        <div class="db-head"><span>03 KULTUR</span><span class="db-status" style="color: var(--color-alert);">LOADING</span></div>
+                        <div class="db-stat-bar"><div id="stat-cult" class="db-stat-fill" style="background: var(--color-alert);"></div></div>
+                        <div class="db-desc">Fehlertoleranz zu niedrig für kreative KI-Systeme.</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 2. LAYERS (-50m) -->
+            <div onmouseenter="setDepth(2)">
+                <span class="section-header">>> SYSTEM LAYER INSPECTION</span>
+                <div class="layers-grid">
+                    <div class="layer-card">
+                        <div class="layer-header">
+                            <span class="l-title">TECHNIK</span>
+                            <span class="l-badge stat-ok">READY</span>
+                        </div>
+                        <div class="l-desc">Das Fundament. Modelle (GPT-5.1, Claude Opus 4.5) via Langdock verfügbar. Die "Hardware" steht.</div>
+                    </div>
+                    <div class="layer-card">
+                        <div class="layer-header">
+                            <span class="l-title">INDIVIDUUM</span>
+                            <span class="l-badge stat-warn">TRAIN</span>
+                        </div>
+                        <div class="l-desc">Kompetenz-Gap. Mitarbeiter schwanken zwischen Faszination und Angst ("Black Box"). Training nötig.</div>
+                    </div>
+                    <div class="layer-card">
+                        <div class="layer-header">
+                            <span class="l-title">ORG</span>
+                            <span class="l-badge stat-warn">ADAPT</span>
+                        </div>
+                        <div class="l-desc">Prozesse sind noch starr. Es fehlen klare Governance-Regeln. Unsicherheit bremst die Anwendung.</div>
+                    </div>
+                    <div class="layer-card">
+                        <div class="layer-header">
+                            <span class="l-title">KULTUR</span>
+                            <span class="l-badge stat-crit">CRIT</span>
+                        </div>
+                        <div class="l-desc">Kritischster Punkt. Fehlertoleranz oft zu niedrig für probabilistische (kreative) KI-Systeme.</div>
+                    </div>
+                </div>
+
+                <!-- 2.5 SECURITY PROTOCOL (EXPANDED CONTENT) -->
+                <div class="security-box">
+                    <div class="sec-header">
+                        <div class="sec-icon-large">
+                            <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                        </div>
+                        <div class="sec-title-block">
+                            <h4>Secure Data Environment & Compliance</h4>
+                            <span class="sec-subtitle">TRUST CENTER PROTOCOL // LANGDOCK</span>
+                        </div>
+                    </div>
+                    
+                    <div class="sec-grid">
+                        <div class="sec-item">
+                            <span class="sec-check">✓</span>
+                            <div><strong>Standort & Recht:</strong> Langdock sitzt in der EU. App & Datenbanken werden ausschließlich in der EU gehostet. Volle DSGVO-Konformität.</div>
+                        </div>
+                        <div class="sec-item">
+                            <span class="sec-check">✓</span>
+                            <div><strong>Rechtssicherheit (AVV):</strong> Der Auftragsverarbeitungsvertrag (DPA) ist fester Bestandteil der AGB. Keine separaten Verträge nötig.</div>
+                        </div>
+                        <div class="sec-item">
+                            <span class="sec-check">✓</span>
+                            <div><strong>Geprüfte Qualität:</strong> Rechtstexte von EU-Anwälten erstellt und durch hunderte Rechtsabteilungen (Konzern bis KMU) validiert.</div>
+                        </div>
+                        <div class="sec-item">
+                            <span class="sec-check">✓</span>
+                            <div><strong>Kettenverantwortung:</strong> Datenschutzpflichten werden lückenlos an alle Sub-Unternehmer weitergegeben.</div>
+                        </div>
+                        <div class="sec-item">
+                            <span class="sec-check">✓</span>
+                            <div><strong>Interne Sicherheit:</strong> Über 50 interne Kontrollmechanismen für DSGVO-Compliance (Verschlüsselung, Mitarbeiterschulungen).</div>
+                        </div>
+                    </div>
+
+                    <div class="sec-tags">
+                        <span class="sec-tag">EU-HOSTING</span>
+                        <span class="sec-tag">NO-TRAINING POLICY</span>
+                        <span class="sec-tag">ENCRYPTED AT REST</span>
+                        <span class="sec-tag">SOC 2 / ISO READY</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 3. ANOMALIES (-100m) -->
+            <div onmouseenter="setDepth(3)">
+                <span class="section-header">>> ANOMALY DETECTION: GERMAN FACTOR</span>
+                
+                <div class="anomaly-card">
+                    <div class="ac-head"><span>DETECTED: PERFECTIONISM_LOOP</span><span>IMPACT: HIGH</span></div>
+                    <div class="ac-body">
+                        <div class="ac-problem">"Knapp daneben ist auch vorbei." Wir warten auf 100% Perfektion vor Go-Live. KI lernt aber erst im Betrieb.</div>
+                        <div class="ac-fix">Lösung: <strong>Mut zur "Beta-Phase".</strong> Geschützte Räume für Fehler schaffen.</div>
+                    </div>
+                </div>
+
+                <div class="anomaly-card">
+                    <div class="ac-head"><span>DETECTED: GOVERNANCE_LATENCY</span><span>IMPACT: MEDIUM</span></div>
+                    <div class="ac-body">
+                        <div class="ac-problem">Gremienbeschlüsse dauern länger als Tech-Zyklen. Bis der Case erlaubt ist, ist er veraltet.</div>
+                        <div class="ac-fix">Lösung: <strong>Schnellboote.</strong> Task-Forces mit Mandat für Experimente.</div>
+                    </div>
+                </div>
+
+                <div class="warning-box">
+                    <div class="warn-icon">
+                        <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#fbbf24" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>
+                    </div>
+                    <div class="warn-text">
+                        Je stärker diese Muster, desto wichtiger die bewusste Gestaltung. Diese kulturellen Prägungen sind nicht gut oder schlecht – sie sind Realität. Erfolgreiche KI-Einführung ignoriert sie nicht, sondern rechnet mit ihnen und gestaltet Lernräume entsprechend.
+                    </div>
+                </div>
+            </div>
+
+            <!-- 4. LEADERSHIP (-200m) -->
+            <div onmouseenter="setDepth(4)">
+                <span class="section-header">>> LEADERSHIP MIGRATION PROTOCOL</span>
+                
+                <div class="leadership-grid">
+                    <div class="leader-step">
+                        <div class="ls-num">01</div>
+                        <div class="ls-content">
+                            <div class="ls-head">Rahmen setzen</div>
+                            <div class="ls-desc">Klare Leitplanken statt Mikromanagement. Definition von "No-Go-Areas" (Datenschutz) und "Go-Areas" (Experimente).</div>
+                            <div class="ls-badge"><span>SONARIS FORMAT:</span> GOVERNANCE WORKSHOP & HUB SETUP</div>
+                        </div>
+                    </div>
+                    
+                    <div class="leader-step">
+                        <div class="ls-num">02</div>
+                        <div class="ls-content">
+                            <div class="ls-head">Lernräume schaffen</div>
+                            <div class="ls-desc">Zeit und Ressourcen für Experimente bereitstellen. "Spielwiesen", in denen Produktivität kurzfristig sinken darf.</div>
+                            <div class="ls-badge"><span>SONARIS FORMAT:</span> USE-CASE-SPRINTS & PROMPT-LABOR</div>
+                        </div>
+                    </div>
+
+                    <div class="leader-step">
+                        <div class="ls-num">03</div>
+                        <div class="ls-content">
+                            <div class="ls-head">Fehlerkultur gestalten</div>
+                            <div class="ls-desc">Vorbildfunktion: Eigene Unsicherheit zeigen. Fehler nicht bestrafen, sondern als Datenpunkte behandeln.</div>
+                            <div class="ls-badge"><span>SONARIS FORMAT:</span> KI-FÜHRUNGSKRÄFTE-TRAINING</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="quote-box">
+                    "Führung in der KI-Einführung heißt nicht Antworten haben, sondern Räume schaffen, in denen Antworten entstehen können."
+                </div>
+            </div>
+
+            <!-- 5. TIMELINE (CORE) -->
+            <div onmouseenter="setDepth(5)">
+                <span class="section-header">>> INITIATING 180-DAY PROTOCOL</span>
+                
+                <div class="timeline-container">
+                    <div class="tl-line"></div>
+                    
+                    <div class="tl-item">
+                        <div class="tl-dot"></div>
+                        <div class="tl-content">
+                            <div class="tl-header"><span class="tl-title">FUNDAMENT</span><span class="tl-time">TAG 01-30</span></div>
+                            <div class="tl-text"><strong>Sicherheit & Zugriff.</strong> Setup SONARIS Hub (Langdock). Klären von DSGVO & Governance. Ergebnis: Legale, sichere Umgebung.</div>
+                        </div>
+                    </div>
+
+                    <div class="tl-item">
+                        <div class="tl-dot"></div>
+                        <div class="tl-content">
+                            <div class="tl-header"><span class="tl-title">LERNRAUM</span><span class="tl-time">TAG 31-90</span></div>
+                            <div class="tl-text"><strong>Erfahrungswerte.</strong> 3 Use Cases (z.B. Marketing, Support). Intensive Begleitung. Fehler gemeinsam analysieren.</div>
+                        </div>
+                    </div>
+
+                    <div class="tl-item">
+                        <div class="tl-dot"></div>
+                        <div class="tl-content">
+                            <div class="tl-header"><span class="tl-title">ROUTINE</span><span class="tl-time">TAG 91-180</span></div>
+                            <div class="tl-text"><strong>Skalierung.</strong> Aus Experimenten werden Prozesse. Interne Prompt-Bibliothek. KI wird Standard.</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- CTA -->
+            <div class="cta-box">
+                <div style="margin-bottom: 20px; font-size: 14px; color: white;">
+                    Starte jetzt die Transformation zur lernenden Organisation.
+                </div>
+                <div style="display: flex; justify-content: center;">
+                    <a href="mailto:oliver@sonaris.de" class="cta-btn">✉️ E-MAIL SENDEN</a>
+                    <a href="https://meetings-eu1.hubspot.com/oliver-andrees/meeting-link-" target="_blank" class="cta-sub">📅 ESPRESSO BUCHEN</a>
+                </div>
+                <div style="margin-top: 20px; font-size: 10px; color: var(--text-mute); font-family: var(--font-mono);">
+                    DIRECT LINE: +49 30 120 877 14 // OLIVER@SONARIS.DE
+                </div>
+            </div>
+
+            <div class="footer">
+                <span>SONARIS AI CONSULTING</span>
+                <span>SYSTEM DIAGNOSTIC COMPLETE</span>
+            </div>
+
+        </div>
+    </div>
+
+</body>
+</html>
